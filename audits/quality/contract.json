@@ -1,0 +1,220 @@
+{
+  "issue": 988,
+  "kind": "quality",
+  "scope": "contract",
+  "date": "2026-11-30",
+  "commits": {
+    "contract": "baf6aece0df479986511df8a7c9ef3e7e39ddc49",
+    "config": "88996cb46fe723c4f7f395477e049029cd847c81",
+    "api": "8959e0469a7b7a16e2329e968a7c42e176d287c6",
+    "probe": "92f55df473d2032f8d7cc0ab8e393d84d108d9ba",
+    "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa",
+    "status": "f220fbc27a2d733e583aba63e5949062f29d9861",
+    "console": "b6c737d49ba7e3fe734c332304cb908d7f820804",
+    "kit": "ece6a8990350deed4e6b780adbdc4ee75b09a07b",
+    "meta": "65b03892e525f495b338965dee780f35a440e0f7"
+  },
+  "pins": {
+    "config": "51e95b0eb463b27a196a33b428607bd92443e4f0"
+  },
+  "categories": {
+    "duplication": 7,
+    "mixedConcerns": 0
+  },
+  "checklist": [
+    {
+      "item": "Lint and typecheck",
+      "status": "checked",
+      "evidence": "In a copy installed with timeout 600 bun install --frozen-lockfile (exit 0, 119 packages). timeout 600 bun run lint (biome check . && pulse-eslint .): exit 0, Biome 'Checked 66 files in 77ms. No fixes applied. Found 1 info.' (lint/style/useTemplate at test/subscriptions.test.ts:146:19, style note; deprecated 'recommended' field in pulse-config biome.json:41, note), ESLint no output. timeout 600 bun run typecheck (tsc 7.0.2): exit 0, no output. timeout 600 bun run check: exit 0, 397 pass, 0 fail; dist unchanged after the build. pulse-eslint --no-inline-config: the two test-only directives hide sonarjs/no-os-command-from-path at test/client-transport.test.ts:79:28 and sonarjs/no-clear-text-protocols at test/security-review.test.ts:202:7. src/ has two biome-ignore noExplicitAny (src/validate-core.ts:283, :298) and no eslint-disable or ts-ignore."
+    },
+    {
+      "item": "Complexity",
+      "status": "checked",
+      "evidence": "Shared budget sonarjs/cognitive-complexity 15 (pulse-config eslint.config.js). timeout 600 pulse-eslint --no-inline-config --config eslint.cc.config.js (threshold 0, copy only) -f json src test: exit 1 (every function above 0 reported; 350 functions, 121 in src). Highest: 13 ownView src/validate-core.ts:255; 12 requestBody src/client.ts:296; 12 objectCopy src/validate-core.ts:208; 11 compileWalk src/validate-core.ts:493; 10 readText src/client.ts:76, checkPublishedUpdates src/schema.ts:1045, collectKeys src/validate-core.ts:345. Tests: 13 and 12 in the frozen copy test/reference/validate-core.ts, 10 at test/client-transport.test.ts:192. None over 15, no complexity suppression."
+    },
+    {
+      "item": "Duplicated logic",
+      "status": "checked",
+      "evidence": "grep and diff over src/ of contract and of api, probe, status, notify, console, kit. Strict-object error builder 8 times, oneOf and flag twice (finding 2); isHttpUrl twice with different texts and rules (finding 3); envelopeAddress, isEhloName and isHttpUrl copied between contract and notify, diff exit 0 (finding 4); unknown-key rejection twice with different texts, api re-declares strict http/tls shapes (finding 5); two revision schemas (finding 6); client.ts body pipeline twice and a hand-written ownValue (finding 10); probe postResult re-implements the client request init (finding 11). Notes: test/reference is a deliberate frozen oracle (656 lines); the dist freshness test exists in contract and kit; a capped body reader exists in contract src/client.ts:76 and probe src/check-domain.ts:53. No consumer copies the wire header, combineStates/aggregateUptime or MAX_TIMER_MS."
+    },
+    {
+      "item": "Dead code",
+      "status": "checked",
+      "evidence": "timeout 600 tsc --noEmit --noUnusedLocals --noUnusedParameters: exit 0, no output. Export scan (Node script, word match over src, src/index.ts, test and the consumer files that mention pulse-contract): 387 exports; 21 neither re-exported nor used by another src file, 19 of them used in their own file (unused export keyword, note), AggregatedUptime (src/components.ts:18) is the return type of a public function but not re-exported (note), adminSecretSchema (src/admin.ts:445) used nowhere (finding 9). 86 public exports used by no consumer at its main; a library, consumers pin 3-7 commits behind (note). Every src file is imported by src/index.ts; no dead file. Unreachable defensive lines src/validate-core.ts:36 and src/components.ts:72-75 (note). FetchJsonError validation.path (src/client.ts:19) is never set (note)."
+    },
+    {
+      "item": "Test quality",
+      "status": "checked",
+      "evidence": "timeout 600 bun run test: exit 0, 397 pass, 0 fail, 'All files | 99.66 | 99.44' (threshold lines 0.8); uncovered src/client.ts 123, src/components.ts 72-75, src/validate-core.ts 36, 178-179. No test block without an assertion (Node scan: 5 hits in test/validate-diff.test.ts, all call the asserting helper same). The dist freshness test misses client and components (finding 1). Untested branches checked by hand: the Node path of src/client.ts:123 keeps the size cap on an 8 MiB gzip body ('too-large', Node 24 script); src/validate-core.ts:178-179 gives the right verdict for a null-prototype JSON value (Bun script). Real-clock assertion test/notify-channels.test.ts:581 (< 50 ms; measured max 4.56 ms over 20 runs, 5 test runs passed), loose bench bound and Date.now loop in tests (notes)."
+    },
+    {
+      "item": "Error handling",
+      "status": "checked",
+      "evidence": "grep -n -A2 'catch\\b\\|\\.catch(' src/*.ts: 11 catch sites (src/client.ts:56, 143, 221, 227, 282; src/notify-channels.ts:75; src/manual-incident-public.ts:38; src/schema.ts:26, 372; src/runtime-settings.ts:101; src/validate-core.ts:564), each with a reason or mapped to a result; none empty or log-only. No throw, .then( or void promise in src; no-floating-promises clean. verdict maps every exception to 'is not a valid value' by design (note). A throwing validate callback becomes 'network' (finding 8). Differing error texts for one failure kind: unknown key (finding 5), revision (finding 6), http(s) URL (finding 3)."
+    },
+    {
+      "item": "Consistency",
+      "status": "checked",
+      "evidence": "Against AGENTS.md: 'No any' (AGENTS.md:40) vs src/validate-core.ts:284, :299 with biome-ignore (note); AGENTS.md:74 (tests in src/) contradicts AGENTS.md:115 (tests in test/), the code follows :115 (note); src/index.ts is a re-export barrel as package entry (note). Explicit return types, boolean names and kebab-case files: no deviation found by scan. Shared config: same extends as other repos; pin 51e95b0 is 12 commits behind pulse-config main; six services pin 04108fa and run pulse-workflows in lint, contract does not; pulse-workflows of config main run in the copy: 'pulse-workflows: ok (1 files, 1 uses)', exit 0 (note). Configuration handling: not applicable, a library without settings (README.md:78; no process.env in src). AGENTS.md:59/:109 and docs/index.md:901 name schema.ts, validate.ts, version.ts, but schemas live in 9 modules and validators in 7 (note)."
+    },
+    {
+      "item": "Docs against code",
+      "status": "checked",
+      "evidence": "README.md:49 / AGENTS.md:112 'A test fails when dist/ is out of date': not for client and components (finding 1). docs/index.md:709-710 'no layer passes a delay above it to a timer': fetchJson passes timeoutMs unchecked (finding 7). docs/index.md:816 network row misses a throwing validate (finding 8). Bounds table docs/index.md:691-707: Bun edge script, 146 cases, 0 mismatches. Notes: CheckUptime 90 days not validated (one day passes, latency 89 days fails); docs/index.md:685-686 general unknown-key rule vs four check types; src/validate.ts:146 JSDoc lists 3 of 6 types; statusUrl undocumented; docs/index.md:901 module list. True: consumers (README.md:7, docs/index.md:889), 5 MiB default, Lefthook globs, CI pin in two places, zod only dependency, typescript 6.0.3 for typescript-eslint, docs inventory test, size cap under Node."
+    }
+  ],
+  "findings": [
+    {
+      "id": "quality-contract-2026-11-30-1",
+      "category": "test-coverage",
+      "repos": ["contract"],
+      "location": "test/smoke.test.ts:24",
+      "severity": "P3",
+      "candidate": true,
+      "title": "The dist freshness test skips dist/client.js and dist/components.js, although README.md:49 and AGENTS.md:112 say a test fails when dist/ is out of date",
+      "command": "In the copy: ls src | sed 's/\\.ts$//' | sort > src.list; sed -n '/for (const file of \\[/,/\\].flatMap/p' test/smoke.test.ts | grep -o '\"[a-z-]*\"' | tr -d '\"' | sort > smoke.list; comm -23 src.list smoke.list; printf '\\n// stale\\n' >> dist/client.js; printf '\\n// stale\\n' >> dist/components.js; timeout 300 bun test test/smoke.test.ts -t \"dist matches\"; then also printf '\\n// stale\\n' >> dist/schema.js and run the test again; restore the three files",
+      "exitCode": 0,
+      "excerpt": "comm: client\ncomponents\nfirst run (client.js and components.js stale): 1 pass, 0 fail, exit 0\nsecond run (schema.js stale too): AssertionError: dist/schema.js is out of date; run bun run build ... 0 pass, 1 fail, exit 1",
+      "commits": { "contract": "baf6aece0df479986511df8a7c9ef3e7e39ddc49" }
+    },
+    {
+      "id": "quality-contract-2026-11-30-2",
+      "category": "duplication",
+      "repos": ["contract"],
+      "location": "src/admin.ts:48",
+      "severity": "P3",
+      "candidate": true,
+      "title": "Duplication: the strict-object error builder ('has an unknown field') is written 8 times although src/runtime-settings.ts:69 exports it; oneOf and flag are written twice",
+      "command": "grep -c \"has an unknown field\" src/*.ts | grep -v \":0\"; for loc in admin.ts:48 audit.ts:60 subscriptions.ts:103 runtime-settings.ts:69 tokens.ts:31 schema.ts:992; do sed -n \"${loc##*:},+5p\" src/${loc%%:*}; done; sed -n 583,589p src/schema.ts; sed -n 814,819p src/schema.ts; grep -n 'objectError' src/resend.ts src/notify-channels.ts | head -2",
+      "exitCode": 0,
+      "excerpt": "src/admin.ts:1\nsrc/schema.ts:3\nsrc/audit.ts:1\nsrc/runtime-settings.ts:1\nsrc/tokens.ts:1\nsrc/subscriptions.ts:1\nconst objectError = {\n  error: (issue: { code: string; keys?: string[] }): string =>\n    issue.code === \"unrecognized_keys\"\n      ? `has an unknown field: ${(issue.keys ?? []).join(\", \")}`\n      : \"must be an object\",\n};  (same in admin.ts:48, audit.ts:60, subscriptions.ts:103, tokens.ts:31, runtime-settings.ts:69 export, schema.ts:992 strictObjectError; schema.ts:584 and :814 inline)\nsrc/resend.ts:2:import { epochMs, objectError, oneOf } from \"./runtime-settings.ts\";\noneOf: src/audit.ts:72 = src/runtime-settings.ts:76; flag: src/notify-channels.ts:127 = src/runtime-settings.ts:149",
+      "commits": { "contract": "baf6aece0df479986511df8a7c9ef3e7e39ddc49" }
+    },
+    {
+      "id": "quality-contract-2026-11-30-3",
+      "category": "duplication",
+      "repos": ["contract"],
+      "location": "src/notify-channels.ts:71",
+      "severity": "P3",
+      "candidate": true,
+      "title": "Duplication: isHttpUrl exists twice (src/schema.ts:22, src/notify-channels.ts:71) with different error texts, and only the check URL rejects credentials",
+      "command": "bun script importing the copy's src/index.ts: for url of ['ftp://a.test/', 'https://user:secret@a.test/'] print validateCheck({ id: 'a', name: 'A', intervalMs: 60000, url }) and validateNotifyChannelDefinition({ id: 'c', type: 'slack', urlFile: 'slack-ops.txt', statusUrl: url })",
+      "exitCode": 0,
+      "excerpt": "ftp://a.test/\n  validateCheck url:                         check.url: must be an http: or https: URL\n  validateNotifyChannelDefinition statusUrl: channel.statusUrl: must be a valid http(s) url\nhttps://user:secret@a.test/\n  validateCheck url:                         check.url: must not contain a username or password\n  validateNotifyChannelDefinition statusUrl: ok",
+      "commits": { "contract": "baf6aece0df479986511df8a7c9ef3e7e39ddc49" }
+    },
+    {
+      "id": "quality-contract-2026-11-30-4",
+      "category": "duplication",
+      "repos": ["contract", "notify"],
+      "location": "src/notify-channels.ts:106",
+      "severity": "P3",
+      "candidate": true,
+      "title": "Duplication: envelopeAddress, isEhloName and isHttpUrl are copied between pulse-contract src/notify-channels.ts:71-125 and pulse-notify src/channels/mailer.ts:6-38, src/channel-schema.ts:7-15",
+      "command": "From .repos: diff <(sed -n 112,125p contract/src/notify-channels.ts | grep -v \"^$\") <(sed -n 6,23p notify/src/channels/mailer.ts | grep -v \"^$\" | grep -v \"^/\\*\\*\" | sed 's/^export //'); diff <(sed -n 106,109p contract/src/notify-channels.ts) <(sed -n 35,38p notify/src/channels/mailer.ts | sed 's/^export //'); diff <(sed -n 71,79p contract/src/notify-channels.ts) <(sed -n 7,15p notify/src/channel-schema.ts)",
+      "exitCode": 1,
+      "excerpt": "first diff: no output, exit 0 (HOST_LABEL, LITERAL_BODY, isAddressLiteral, isHostName, isEhloName identical)\nsecond diff: no output, exit 0 (envelopeAddress identical)\nthird diff, exit 1:\n6c6\n<     // An unparseable URL is not an http(s) URL.\n---\n>     // An unparseable URL is simply not an HTTP URL.\ncontract src/notify-channels.ts:104: Source rule: `envelopeAddress` of notify `src/channels/mailer.ts`.",
+      "commits": {
+        "contract": "baf6aece0df479986511df8a7c9ef3e7e39ddc49",
+        "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa"
+      }
+    },
+    {
+      "id": "quality-contract-2026-11-30-5",
+      "category": "duplication",
+      "repos": ["contract", "api"],
+      "location": "src/validate.ts:97",
+      "severity": "P3",
+      "candidate": true,
+      "title": "Duplication: unknown-key rejection is written twice with different texts (src/validate.ts:97, src/validate-admin.ts:61), http and tls checks accept unknown keys, and pulse-api src/config.ts:88-135 re-declares strict http and tls check shapes",
+      "command": "bun script importing the copy's src/index.ts: add extra: 1 to a valid http check, a tcp check, an admin http check input (source: 'database'), a component and a token create input, and print validateCheck, validateCheck, validateAdminCheckInput, validateComponent, validateTokenCreateInput",
+      "exitCode": 0,
+      "excerpt": "validateCheck http: ok\nvalidateCheck tcp: check.extra: is not allowed on a tcp check\nvalidateAdminCheckInput http: check.extra: is not allowed on this check\nvalidateComponent: component: has an unknown field: extra\nvalidateTokenCreateInput: token: has an unknown field: extra\napi src/config.ts:88: const HTTP_SCHEMA = z.strictObject({\napi src/config.ts:113: const TLS_SCHEMA = z.strictObject({\napi src/config.ts:135: const HTTP_ONLY_FIELDS = [",
+      "commits": {
+        "contract": "baf6aece0df479986511df8a7c9ef3e7e39ddc49",
+        "api": "8959e0469a7b7a16e2329e968a7c42e176d287c6"
+      }
+    },
+    {
+      "id": "quality-contract-2026-11-30-6",
+      "category": "duplication",
+      "repos": ["contract"],
+      "location": "src/admin.ts:55",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Duplication: two revision schemas (src/admin.ts:55, src/runtime-settings.ts:85) with different error texts",
+      "command": "bun script importing the copy's src/index.ts: validateAdminConfigSummary({ revision: 'sha256-xyz', checks: [] }) and validateServiceNotifyChannels({ revision: 'sha256-xyz', channels: [] })",
+      "exitCode": 0,
+      "excerpt": "validateAdminConfigSummary (src/admin.ts:55):         config.revision: must match ^sha256-[0-9a-f]{64}$\nvalidateServiceNotifyChannels (src/runtime-settings.ts:85): channels answer.revision: must be a revision sha256-<hex>",
+      "commits": { "contract": "baf6aece0df479986511df8a7c9ef3e7e39ddc49" }
+    },
+    {
+      "id": "quality-contract-2026-11-30-7",
+      "category": "docs",
+      "repos": ["contract"],
+      "location": "src/client.ts:214",
+      "severity": "P3",
+      "candidate": false,
+      "title": "fetchJson passes timeoutMs above MAX_TIMER_MS to setTimeout, which fires after about 1 ms, against docs/index.md:709-710",
+      "command": "bun script: Bun.serve on 127.0.0.1:0 answering [] after 200 ms; fetchJson(url, { fetch, validate: (raw) => ({ ok: true, value: raw }), timeoutMs }) for MAX_TIMER_MS, MAX_TIMER_MS + 1 and NaN",
+      "exitCode": 0,
+      "excerpt": "timeoutMs=2147483647: ok after 204 ms\n(node:1532) TimeoutOverflowWarning: 2147483648 does not fit into a 32-bit signed integer.\nTimeout duration was set to 1.\ntimeoutMs=2147483648: {\"kind\":\"timeout\",\"timeoutMs\":2147483648} after 9 ms\ntimeoutMs=NaN: {\"kind\":\"timeout\",\"timeoutMs\":null} after 1 ms",
+      "commits": { "contract": "baf6aece0df479986511df8a7c9ef3e7e39ddc49" }
+    },
+    {
+      "id": "quality-contract-2026-11-30-8",
+      "category": "error-handling",
+      "repos": ["contract"],
+      "location": "src/client.ts:234",
+      "severity": "P3",
+      "candidate": false,
+      "title": "A throwing validate callback is reported as kind network, which the network row of docs/index.md:816 does not list",
+      "command": "bun script: Bun.serve on 127.0.0.1:0 answering []; validate throws TypeError(\"bug in the caller's validator\"); call fetchJson and requestJson (method POST)",
+      "exitCode": 0,
+      "excerpt": "fetchJson: kind=network cause=TypeError: bug in the caller's validator\nrequestJson: kind=network response={\"status\":200,\"etag\":null,\"wire\":{\"status\":\"ok\"}}",
+      "commits": { "contract": "baf6aece0df479986511df8a7c9ef3e7e39ddc49" }
+    },
+    {
+      "id": "quality-contract-2026-11-30-9",
+      "category": "dead-code",
+      "repos": ["contract"],
+      "location": "src/admin.ts:445",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Dead export adminSecretSchema: its comment says 'exported for the validators', but nothing uses it",
+      "command": "From .repos/contract: grep -rn \"adminSecretSchema\\|AdminSecret\\b\" src test docs README.md ../*/src",
+      "exitCode": 0,
+      "excerpt": "src/admin.ts:445:export const adminSecretSchema = secretSchema;\n../contract/src/admin.ts:445:export const adminSecretSchema = secretSchema;",
+      "commits": { "contract": "baf6aece0df479986511df8a7c9ef3e7e39ddc49" }
+    },
+    {
+      "id": "quality-contract-2026-11-30-10",
+      "category": "duplication",
+      "repos": ["contract"],
+      "location": "src/client.ts:286",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Duplication: src/client.ts writes its 2xx body pipeline twice (:170-182, :323-340) and the base URL slash twice (:407, :431); client.ts, tokens.ts and manual-incident-public.ts hand-write isObject/ownValue of src/validate-core.ts:8, :15",
+      "command": "grep -nE \"typeof [a-zA-Z]+ (===|!==) \\\"object\\\"\" src/*.ts; grep -nE \"getOwnPropertyDescriptor\\(\" src/*.ts | grep -v \"^src/validate-core.ts\"",
+      "exitCode": 0,
+      "excerpt": "src/client.ts:286:  if (typeof raw !== \"object\" || raw === null || Array.isArray(raw)) {\nsrc/manual-incident-public.ts:15:  if (typeof value !== \"object\" || value === null || Array.isArray(value)) {\nsrc/validate-core.ts:9:  typeof value === \"object\" && value !== null && !Array.isArray(value);\n---\nsrc/client.ts:289:  const descriptor = Object.getOwnPropertyDescriptor(raw, \"error\");\nsrc/manual-incident-public.ts:7:  const descriptor = Object.getOwnPropertyDescriptor(item, key);\nsrc/tokens.ts:95:      (Object.getOwnPropertyDescriptor(input, \"location\")?.value !== undefined)\nsrc/tokens.ts:133:      (Object.getOwnPropertyDescriptor(token, \"location\")?.value !== null)",
+      "commits": { "contract": "baf6aece0df479986511df8a7c9ef3e7e39ddc49" }
+    },
+    {
+      "id": "quality-contract-2026-11-30-11",
+      "category": "duplication",
+      "repos": ["contract", "probe"],
+      "location": "src/client.ts:111",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Duplication: pulse-probe postResult (src/client.ts:396-446) re-implements the request init and content-coding rule of the contract client (src/client.ts:105-127)",
+      "command": "From .repos: sed -n 395,450p probe/src/client.ts; sed -n 104,127p contract/src/client.ts",
+      "exitCode": 0,
+      "excerpt": "probe: type PostInit = RequestInit & { decompress: false }; function isIdentityCoding(value) { if (value === null) return true; const coding = value.trim().toLowerCase(); return coding === \"\" || coding === \"identity\"; } ... redirect: \"manual\", decompress: false, headers: { ..., \"accept-encoding\": \"identity\" }\ncontract: type ClientInit = RequestInit & { decompress?: boolean; headers: Headers }; sent.set(\"accept-encoding\", \"identity\"); return { signal, redirect: \"manual\", decompress: false, headers: sent }; ... const coding = response.headers.get(\"content-encoding\")?.trim().toLowerCase() ?? \"\"; return coding !== \"\" && coding !== \"identity\";",
+      "commits": {
+        "contract": "baf6aece0df479986511df8a7c9ef3e7e39ddc49",
+        "probe": "92f55df473d2032f8d7cc0ab8e393d84d108d9ba"
+      }
+    }
+  ]
+}
