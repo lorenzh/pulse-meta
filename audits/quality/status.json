@@ -1,0 +1,289 @@
+{
+  "issue": 992,
+  "kind": "quality",
+  "scope": "status",
+  "date": "2026-12-21",
+  "commits": {
+    "status": "f220fbc27a2d733e583aba63e5949062f29d9861",
+    "config": "88996cb46fe723c4f7f395477e049029cd847c81",
+    "kit": "ece6a8990350deed4e6b780adbdc4ee75b09a07b",
+    "contract": "baf6aece0df479986511df8a7c9ef3e7e39ddc49",
+    "probe": "92f55df473d2032f8d7cc0ab8e393d84d108d9ba",
+    "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa",
+    "api": "8959e0469a7b7a16e2329e968a7c42e176d287c6",
+    "console": "b6c737d49ba7e3fe734c332304cb908d7f820804",
+    "website": "a3077ad6b5ae9c680c8032501c0320b7765da6e8",
+    "meta": "65b03892e525f495b338965dee780f35a440e0f7"
+  },
+  "pins": {
+    "config": "04108fa0c67d9a79c0f6d1ade4dd78df3ad8a4a7",
+    "contract": "96f33aaa85188c0794dedca89035f9c5500f85ee",
+    "kit": "236df214f9df8658f2992dd6f7c100952c07102b"
+  },
+  "checklist": [
+    {
+      "item": "Lint and typecheck",
+      "status": "checked",
+      "evidence": "timeout 600 bun run lint: exit 0; Biome 'Checked 101 files. Found 3 warnings. Found 40 infos.' (biome check . --max-diagnostics=200: noUnusedVariables src/subscribe-enumeration.test.ts:46 [finding 16], noImportantStyles public/page.css:45, noDescendingSpecificity public/page.css:558, 40 useTemplate infos: 25 src/server.test.ts, 12 src/server.privacy.test.ts, 3 production at src/render.ts:462, src/server.ts:341, src/server.ts:891; deprecated 'recommended' in shared biome.json:41); ESLint no output; 'pulse-workflows: ok (1 files, 5 uses)'. timeout 600 bun run typecheck: exit 0, no output. timeout 600 bun run check: exit 0, 663 pass, 0 fail. Extra tsc --noEmit --noUnusedLocals --noUnusedParameters: exit 1, only 'src/subscribe-enumeration.test.ts(46,7): error TS6133: 'isK' is declared but its value is never read.' No eslint-disable, biome-ignore, @ts-ignore or @ts-expect-error. check:a11y (Chromium) not run: not part of check."
+    },
+    {
+      "item": "Complexity",
+      "status": "checked",
+      "evidence": "Shared budget sonarjs/cognitive-complexity 15 (node_modules/@lorenzh/pulse-config/eslint.config.js). timeout 600 bun node_modules/@lorenzh/pulse-config/bin/pulse-eslint.js . --rule '{\"sonarjs/cognitive-complexity\":[\"error\",0]}' -f json: exit 1 (every function above 0 reported; no other rule hit). Highest: 15 cleanTarget src/api-filter.ts:136 (at budget); 15 handle src/server.ts:1075 (at budget); 13 renderSummary src/render.ts:97; 12 renderMeta src/render.ts:235; 10 e2e/run.ts:497 and src/syndication.ts:386. None over 15, no suppression."
+    },
+    {
+      "item": "Duplicated logic",
+      "status": "checked",
+      "evidence": "Reading and grep over src/ of status, kit, contract, probe, notify, api, console, website (trailing-slash loops, errorCode/codeOf, case \"wire-mismatch\", isRecord, escapeXml) plus diff. Findings 3 (PULSE_API_URL: local canParse and 4 trailing-slash loops vs kit readUrl used by probe and notify), 7 (start.ts wrappers identical, diff exit 0), 8 (checkMs re-validates settings, defaults twice), 9 (errorCode copy of kit secret-file.ts), 10 (FetchJsonError texts x4). Mixed concerns: finding 6 (server.ts builds markup and holds proxy answer logic)."
+    },
+    {
+      "item": "Dead code",
+      "status": "checked",
+      "evidence": "Every export of non-test src/*.ts checked with grep -lw against importers outside its own file. Test-only: startFromEnv (src/start.ts:88), src/xml-parser.ts (only 3 test files), fixedSettings path of createStatusServer (src/server.ts:61-71, 711-726, loadTheme src/theme-config.ts:137). Six Settings fields: removing them in the copy makes tsc --noEmit exit 1 with 3 errors, all in src/settings.test.ts (finding 5). 27 value exports used only in their own module (note). No unreachable non-test file besides the test helpers. tsc --noUnusedLocals: only isK in a test (finding 16)."
+    },
+    {
+      "item": "Test quality",
+      "status": "checked",
+      "evidence": "timeout 600 bun run test: exit 0, 663 pass, 0 fail, coverage 98.13 % functions, 98.44 % lines (gate 80 % lines). src/main.ts not measured (child processes only); test helpers xml-parser.ts, subscribe-test-support.ts, patch.fake-dom.ts count toward the gate (bunfig.toml:4). TypeScript compiler API scan (/tmp/audit-scripts/no-assert.ts): 549 static test calls, 9 without assert/expect in the body, all 9 assert through a helper: no test asserts nothing. Untested risky branches: src/subscribe-routes.ts:157-162, 199-200; src/syndication.ts:116-117, 135-136; src/runtime-settings.ts:440-441; src/start.ts:62-65; findings 1 and 2 have no test (finding 15)."
+    },
+    {
+      "item": "Error handling",
+      "status": "checked",
+      "evidence": "grep -n -A2 'catch\\b' src/*.ts public/*.js (tests excluded): 35 catch sites; every empty or value-returning catch has a reason comment or a JSDoc naming the fallback. Swallowed: settings read failures and rejected settings/theme files only go into the report body, all settings poll lines at info (finding 2, P2, reproduced: 401 settings route at PULSE_LOG_LEVEL=warn logs nothing while / and /readyz answer 503). Proxy upstream failures leave no log line (finding 11). pulse_up 1 while /readyz 503 (finding 1, P2). Error shapes: plain Error vs StartupError, 'PULSE_STATUS_NAME must be' vs '<VAR>: must be', theme file messages with and without the file name (findings 4, 12). No floating promises (shared no-floating-promises rule passes)."
+    },
+    {
+      "item": "Consistency",
+      "status": "checked",
+      "evidence": "PULSE_API_URL read without kit readUrl, unlike probe src/settings.ts:55 and notify src/config.ts:407; status starts with ftp: and mailto: URLs (finding 3). AGENTS.md:64 Error subclasses: 10 plain throw new Error in production modules; AGENTS.md:52 I/O: src/theme-config.ts:115 readFileSync (finding 12). AGENTS.md:111 kit modules vs src/server.ts:297 is-record.js (finding 13). Settings poll logs failures at info while subscribe routes use warn/error (finding 2). Layout (main.ts with runService, settings.ts, metrics.ts, server.ts), kebab-case files, named exports, no barrel: consistent."
+    },
+    {
+      "item": "Docs against code",
+      "status": "checked",
+      "evidence": "README.md and docs/*.md compared with the code. Mismatches: docs/operation.md:28 pulse_up (finding 1); docs/configuration.md:46, docs/troubleshooting.md:49, docs/operation.md:3 and :12 theme file read once / restart, docs/troubleshooting.md:13-14 start messages (finding 4, live: /theme.css changed without restart; start prints 'theme file: cannot read: ENOENT' and 'theme file: invalid JSON'); docs/troubleshooting.md:29 server log (finding 11); docs/development.md:31 and AGENTS.md:111 kit modules (finding 13); docs/configuration.md:3, docs/development.md:16, :24 and a code layout missing 12 of 32 modules (finding 14). Matching: 503 settings not loaded / settings changing, readyz window, metric names, setting ranges and messages, proxy error bodies, logo rules, exit codes."
+    }
+  ],
+  "findings": [
+    {
+      "id": "quality-status-2026-12-21-1",
+      "category": "docs",
+      "repos": ["status"],
+      "location": "src/metrics.ts:52",
+      "severity": "P2",
+      "candidate": true,
+      "title": "pulse_up is 1 while /readyz and every public route answer 503 settings not loaded (docs/operation.md:28 says 1 when ready)",
+      "command": "From the root of the installed copy: timeout 60 bun /tmp/audit-scripts/repro-p2.ts \"$PWD\" (script in audits/quality/status.md, finding 1: readSettings with PULSE_STATUS_API_TOKEN, startFromSettings with a fake fetch that answers 200 [] with x-pulse-contract: 1 and 401 on /service/status/*, listen on 127.0.0.1:0, startPolling, wait 1.5 s, GET /readyz, /, /metrics). Process level: timeout 60 bun /tmp/audit-scripts/live.ts <copy> settings-401 (bun src/main.ts against a local fake pulse-api with the same answers).",
+      "exitCode": 0,
+      "excerpt": "/readyz 503 settings not loaded\n/ 503 {\"error\":\"settings not loaded\"}\npulse_up 1\nlog level info: 1 line(s)\n{\"level\":\"info\",\"msg\":\"status settings report failed\",\"kind\":\"http\"}\n(process level: pulse_status_polls_total{outcome=\"ok\"} 4, pulse_up 1)",
+      "commits": { "status": "f220fbc27a2d733e583aba63e5949062f29d9861" }
+    },
+    {
+      "id": "quality-status-2026-12-21-2",
+      "category": "error-handling",
+      "repos": ["status"],
+      "location": "src/settings-poll.ts:155",
+      "severity": "P2",
+      "candidate": true,
+      "title": "Settings poll failures never reach the log with their reason (read failure and rejected file only go into the report; all lines at info); at PULSE_LOG_LEVEL=warn a page stuck at 503 logs nothing",
+      "command": "From the root of the installed copy: timeout 60 bun /tmp/audit-scripts/repro-p2.ts \"$PWD\" and timeout 60 bun /tmp/audit-scripts/repro-p2.ts \"$PWD\" warn. Process level: timeout 60 bun /tmp/audit-scripts/live.ts <copy> settings-401-warn, and ... settings-file (no token, PULSE_STATUS_SETTINGS_FILE {\"name\":\"Before\"} rewritten to '{ not json', / read before and 2.5 s after).",
+      "exitCode": 0,
+      "excerpt": "info: /readyz 503 settings not loaded | / 503 | log level info: 1 line(s): {\"level\":\"info\",\"msg\":\"status settings report failed\",\"kind\":\"http\"}\nwarn: /readyz 503 settings not loaded | / 503 | log level warn: 0 line(s)\nsettings-file: title before: <title>Before</title>; title 2.5 s after the file became invalid JSON: <title>Before</title>; service log: only 'pulse-status listening' and 'shutting down'",
+      "commits": { "status": "f220fbc27a2d733e583aba63e5949062f29d9861" }
+    },
+    {
+      "id": "quality-status-2026-12-21-3",
+      "category": "duplication",
+      "repos": ["status", "kit", "probe", "notify"],
+      "location": "src/settings.ts:143",
+      "severity": "P3",
+      "candidate": true,
+      "title": "Duplication: PULSE_API_URL is checked by a local URL.canParse and trimmed by four local loops (server.ts:805, api-poll.ts:20, settings-poll.ts:81, subscribe-client.ts:83), while pulse-kit readUrl does both and probe and notify use it; status starts with an ftp: or mailto: API URL",
+      "command": "cd .repos && grep -rnE 'while \\(\\w+\\.endsWith\\(\"/\"\\)\\)' --include=*.ts */src | grep -v test; in the copy for v in ftp://example.invalid mailto:ops@example.invalid: PORT=38594 PULSE_API_URL=\"$v\" bun src/main.ts &, after 2 s curl /healthz and /api/checks, kill -TERM",
+      "exitCode": 0,
+      "excerpt": "status/src/api-poll.ts:20, status/src/subscribe-client.ts:83, status/src/server.ts:805, status/src/settings-poll.ts:81: while (base.endsWith(\"/\")) base = base.slice(0, -1);\n=== PULSE_API_URL=ftp://example.invalid\nhealthz 200\n{\"error\":\"API unreachable\"} 502\n{\"level\":\"info\",\"msg\":\"pulse-status listening\",\"port\":38594,\"apiUrl\":\"ftp://example.invalid\",\"pollMs\":5000}\n=== PULSE_API_URL=mailto:ops@example.invalid\nhealthz 200\n{\"level\":\"info\",\"msg\":\"pulse-status listening\",...,\"apiUrl\":\"null\",...}",
+      "commits": {
+        "status": "f220fbc27a2d733e583aba63e5949062f29d9861",
+        "kit": "ece6a8990350deed4e6b780adbdc4ee75b09a07b",
+        "probe": "92f55df473d2032f8d7cc0ab8e393d84d108d9ba",
+        "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa"
+      }
+    },
+    {
+      "id": "quality-status-2026-12-21-4",
+      "category": "docs",
+      "repos": ["status"],
+      "location": "src/runtime-settings.ts:157",
+      "severity": "P3",
+      "candidate": true,
+      "title": "The docs say the theme file is read once at start (configuration.md:46, troubleshooting.md:49, operation.md:3 and :12) and name start messages (troubleshooting.md:13-14) that the start never prints; the theme file is re-read on every settings poll",
+      "command": "timeout 60 bun /tmp/audit-scripts/live.ts <copy> theme (no token, PULSE_STATUS_THEME with light.accent #111111, PULSE_STATUS_SETTINGS_POLL_MS=1000, /theme.css read, file rewritten with #222222, /theme.css read 2.5 s later); PORT=3859x PULSE_STATUS_THEME=<missing | '{\"light\": ' | '{\"light\": {\"accent\": \"red\"}}'> timeout 20 bun src/main.ts",
+      "exitCode": 0,
+      "excerpt": "/theme.css -> 200 :root{...--accent:#111111;...\n/theme.css -> 200 :root{...--accent:#222222;...\n(start, exit 2 each) pulse-status: theme file: cannot read: ENOENT\npulse-status: theme file: invalid JSON\npulse-status: theme file /tmp/tmp.fw85EzREY6/badval.json: light.accent: invalid value",
+      "commits": { "status": "f220fbc27a2d733e583aba63e5949062f29d9861" }
+    },
+    {
+      "id": "quality-status-2026-12-21-5",
+      "category": "dead-code",
+      "repos": ["status"],
+      "location": "src/settings.ts:40",
+      "severity": "P3",
+      "candidate": true,
+      "title": "Dead configuration paths: six Settings fields, the fixed-settings server path (ServerOptions theme/name/logo/hideDetails/showChecks, fixedSettings, loadTheme) and startFromEnv are reached only by tests",
+      "command": "In the copy: sed -i -E (remove name, logo, hideDetails, showChecks, showLatency, showSlos from Settings and readSettings, 12 lines) src/settings.ts; timeout 300 bun node_modules/typescript7/bin/tsc --noEmit; git checkout -- src/settings.ts. Then grep -n \"createStatusServer(\" src/*.ts | grep -v \"\\.test\\.ts\"; grep -rn startFromEnv src",
+      "exitCode": 1,
+      "excerpt": " src/settings.ts | 12 ------------\ntsc exit 1\n      3 src/settings.test.ts\nsrc/settings.test.ts(113,87): error TS2339: Property 'hideDetails' does not exist on type 'Settings'.\nsrc/settings.test.ts(211,86): error TS2339: Property 'showChecks' does not exist on type 'Settings'.\nsrc/settings.test.ts(212,33): error TS2339: Property 'showChecks' does not exist on type 'Settings'.\nsrc/server.ts:786:export function createStatusServer(...)\nsrc/start.ts:61:    return createStatusServer(options);  (always with runtime, src/start.ts:134)\nstartFromEnv: src/start.ts:88 and src/start.test.ts only",
+      "commits": { "status": "f220fbc27a2d733e583aba63e5949062f29d9861" }
+    },
+    {
+      "id": "quality-status-2026-12-21-6",
+      "category": "mixed-concerns",
+      "repos": ["status"],
+      "location": "src/server.ts:193",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Mixed concerns: src/server.ts builds page markup (wordmark :193-198, feed link :807-810, body tag :929-937) and holds the proxy answer logic (:522-596)",
+      "command": "grep -n \"<span\\|<img\\|<link\\|<body\" src/server.ts",
+      "exitCode": 0,
+      "excerpt": "196:    return `<span class=\"wordmark\">${safe}<span class=\"cursor\" aria-hidden=\"true\"></span></span>`;\n197:  return `<img class=\"logo\" src=\"${escapeHtml(logo.src)}\" alt=\"${safe}\">`;\n810:      : '<link rel=\"alternate\" type=\"application/atom+xml\" href=\"/feed.atom\">';\n933:        \"<body>\",\n935:          `<body data-poll-ms=\"${options.pollMs}\" data-timeout-ms=\"...\" data-show-checks=\"${v.ctx.hasChecks}\"${settingsAttr}>`,",
+      "commits": { "status": "f220fbc27a2d733e583aba63e5949062f29d9861" }
+    },
+    {
+      "id": "quality-status-2026-12-21-7",
+      "category": "duplication",
+      "repos": ["status"],
+      "location": "src/start.ts:59",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Duplication: createServerOrFail (src/start.ts:59-67) and orStartupError (src/start.ts:70-78) are the same function",
+      "command": "diff <(sed -n 60,66p src/start.ts | sed 's/createStatusServer(options)/X/') <(sed -n 71,77p src/start.ts | sed 's/make()/X/')",
+      "exitCode": 0,
+      "excerpt": "(no output: identical)",
+      "commits": { "status": "f220fbc27a2d733e583aba63e5949062f29d9861" }
+    },
+    {
+      "id": "quality-status-2026-12-21-8",
+      "category": "duplication",
+      "repos": ["status"],
+      "location": "src/server.ts:177",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Duplication: checkMs validates PULSE_STATUS_CACHE_MS and PULSE_STATUS_UPSTREAM_TIMEOUT_MS a second time (other message) and the defaults are written in server.ts:133-134 and settings.ts:209-214",
+      "command": "grep -n \"DEFAULT_CACHE_MS\\|DEFAULT_UPSTREAM_TIMEOUT_MS\\|fallback: 2000\\|fallback: 4000\\|must be a number\" src/server.ts src/settings.ts",
+      "exitCode": 0,
+      "excerpt": "src/server.ts:133:export const DEFAULT_CACHE_MS = 2000;\nsrc/server.ts:134:export const DEFAULT_UPSTREAM_TIMEOUT_MS = 4000;\nsrc/server.ts:180:    throw new Error(`${name}: must be a number ${rule}`);\nsrc/server.ts:793:    cacheMs: checkMs(\"PULSE_STATUS_CACHE_MS\", options.cacheMs ?? DEFAULT_CACHE_MS, 0),\nsrc/settings.ts:209:    cacheMs: readInt(env, \"PULSE_STATUS_CACHE_MS\", { fallback: 2000, min: 0 }),\nsrc/settings.ts:211:      fallback: 4000,",
+      "commits": { "status": "f220fbc27a2d733e583aba63e5949062f29d9861" }
+    },
+    {
+      "id": "quality-status-2026-12-21-9",
+      "category": "duplication",
+      "repos": ["status", "kit"],
+      "location": "src/runtime-settings.ts:104",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Duplication: errorCode in src/runtime-settings.ts:104-115 is a copy of pulse-kit's private helper src/secret-file.ts:4-15",
+      "command": "cd .repos && diff <(sed -n 104,115p status/src/runtime-settings.ts) <(sed -n 4,15p kit/src/secret-file.ts)",
+      "exitCode": 1,
+      "excerpt": "Differences only in the return type (string vs string | undefined), the fallback (\"error\" vs undefined) and one comment's wording and position; same own-data-property read, same Proxy-trap catch, same /^E[A-Z0-9]+$/ test.",
+      "commits": {
+        "status": "f220fbc27a2d733e583aba63e5949062f29d9861",
+        "kit": "ece6a8990350deed4e6b780adbdc4ee75b09a07b"
+      }
+    },
+    {
+      "id": "quality-status-2026-12-21-10",
+      "category": "duplication",
+      "repos": ["status", "console", "notify", "probe", "contract"],
+      "location": "src/server.ts:425",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Duplication: FetchJsonError is mapped to a text four times in status (server.ts:425, poller.ts:209, settings-poll.ts:53, subscribe-client.ts:41), with other words for the same failure; console, notify and probe repeat it",
+      "command": "cd .repos && grep -rn 'case \"wire-mismatch\"' --include=*.ts */src | grep -v test",
+      "exitCode": 0,
+      "excerpt": "console/src/api-failure.ts:86, :136, :160; console/src/token-view.ts:178; notify/src/api.ts:118; status/src/subscribe-client.ts:49; status/src/server.ts:432; status/src/settings-poll.ts:67; probe/src/client.ts:239; status/src/poller.ts:212",
+      "commits": {
+        "status": "f220fbc27a2d733e583aba63e5949062f29d9861",
+        "console": "b6c737d49ba7e3fe734c332304cb908d7f820804",
+        "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa",
+        "probe": "92f55df473d2032f8d7cc0ab8e393d84d108d9ba",
+        "contract": "baf6aece0df479986511df8a7c9ef3e7e39ddc49"
+      }
+    },
+    {
+      "id": "quality-status-2026-12-21-11",
+      "category": "error-handling",
+      "repos": ["status"],
+      "location": "src/server.ts:405",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Proxy upstream failures leave no log line, but docs/troubleshooting.md:29 sends operators to the server log for the reason",
+      "command": "timeout 60 bun /tmp/audit-scripts/live.ts <copy> api-down (PULSE_API_URL=http://127.0.0.1:9, GET /api/checks, /api/incidents?status=open, /readyz, SIGTERM)",
+      "exitCode": 0,
+      "excerpt": "/api/checks -> 502 {\"error\":\"API unreachable\"}\n/api/incidents?status=open -> 502 {\"error\":\"API unreachable\"}\n/readyz -> 503 no successful API poll yet\n--- service log ---\n{\"level\":\"info\",\"msg\":\"pulse-status listening\",...}\n{\"level\":\"info\",\"msg\":\"shutting down\",\"signal\":\"SIGTERM\"}",
+      "commits": { "status": "f220fbc27a2d733e583aba63e5949062f29d9861" }
+    },
+    {
+      "id": "quality-status-2026-12-21-12",
+      "category": "consistency",
+      "repos": ["status"],
+      "location": "src/runtime-settings.ts:61",
+      "severity": "P3",
+      "candidate": false,
+      "title": "10 plain Error throws in production modules and file I/O in theme-config.ts:115, against AGENTS.md:64 and :52; start errors come in two shapes ('PULSE_STATUS_NAME must be' vs '<VAR>: must be')",
+      "command": "grep -n \"throw new [A-Za-z]*\" src/*.ts | grep -v \"\\.test\\.ts\"",
+      "exitCode": 0,
+      "excerpt": "40 hits, 25 'throw new Error(': src/runtime-settings.ts:61,63,68,69; src/server.ts:180,767; src/theme-config.ts:74,117,122,162 (production) and 15 in test helpers (src/xml-parser.ts 13, src/subscribe-test-support.ts 2). src/theme-config.ts:162: throw new Error(`PULSE_STATUS_NAME must be 1 to ${NAME_MAX} characters`);",
+      "commits": { "status": "f220fbc27a2d733e583aba63e5949062f29d9861" }
+    },
+    {
+      "id": "quality-status-2026-12-21-13",
+      "category": "docs",
+      "repos": ["status"],
+      "location": "src/server.ts:297",
+      "severity": "P3",
+      "candidate": false,
+      "title": "AGENTS.md:111 and docs/development.md:31 say the server serves only escape.js and format-duration.js from the kit; it also serves is-record.js, which src/poller.ts:25 imports",
+      "command": "timeout 60 bun /tmp/audit-scripts/live.ts <copy> kit (GET /pulse-kit/escape.js, /pulse-kit/format-duration.js, /pulse-kit/is-record.js on a local server)",
+      "exitCode": 0,
+      "excerpt": "/pulse-kit/escape.js -> 200 export function escapeHtml(s) {\n/pulse-kit/format-duration.js -> 200 const MINUTE_MS = 60_00\n/pulse-kit/is-record.js -> 200 /** True for any non-null, no",
+      "commits": { "status": "f220fbc27a2d733e583aba63e5949062f29d9861" }
+    },
+    {
+      "id": "quality-status-2026-12-21-14",
+      "category": "docs",
+      "repos": ["status"],
+      "location": "docs/development.md:14",
+      "severity": "P3",
+      "candidate": false,
+      "title": "docs/configuration.md:3 and docs/development.md:16, :24 place the env reading in main.ts and three settings in settings.ts; the code layout of docs/development.md misses 12 of 32 modules",
+      "command": "for f in src/*.ts; do case $f in *.test.ts) continue;; esac; grep -q \"$f\" docs/development.md || echo \"not in code layout: $f\"; done",
+      "exitCode": 0,
+      "excerpt": "not in code layout: src/badge.ts, src/feed.ts, src/runtime-settings.ts, src/settings-poll.ts, src/start.ts, src/subscribe-client.ts, src/subscribe-pages.ts, src/subscribe-routes.ts, src/subscribe-test-support.ts, src/syndication.ts, src/xml-parser.ts, src/xml.ts",
+      "commits": { "status": "f220fbc27a2d733e583aba63e5949062f29d9861" }
+    },
+    {
+      "id": "quality-status-2026-12-21-15",
+      "category": "test-coverage",
+      "repos": ["status"],
+      "location": "bunfig.toml:4",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Test gaps: risky branches without a test (subscribe 500 and notify rejection, malformed feed items, report trimming, start wrap), main.ts unmeasured, test helpers counted in the coverage gate",
+      "command": "timeout 600 bun run test",
+      "exitCode": 0,
+      "excerpt": " src/patch.fake-dom.ts         |   88.24 |   97.70 | 32-33\n src/runtime-settings.ts       |  100.00 |   98.96 | 110,440-441\n src/start.ts                  |   95.00 |   96.77 | 62-65\n src/subscribe-routes.ts       |   87.18 |   96.83 | 157-162,199-200\n src/subscribe-test-support.ts |   98.15 |   99.51 |\n src/syndication.ts            |  100.00 |   97.92 | 70-71,116-117,135-136\n src/xml-parser.ts             |  100.00 |   97.85 | 30\n 663 pass\n 0 fail",
+      "commits": { "status": "f220fbc27a2d733e583aba63e5949062f29d9861" }
+    },
+    {
+      "id": "quality-status-2026-12-21-16",
+      "category": "lint",
+      "repos": ["status"],
+      "location": "src/subscribe-enumeration.test.ts:46",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Unused test variable isK (Biome noUnusedVariables warning and tsc --noUnusedLocals)",
+      "command": "timeout 300 bun node_modules/typescript7/bin/tsc --noEmit --noUnusedLocals --noUnusedParameters",
+      "exitCode": 1,
+      "excerpt": "src/subscribe-enumeration.test.ts(46,7): error TS6133: 'isK' is declared but its value is never read.",
+      "commits": { "status": "f220fbc27a2d733e583aba63e5949062f29d9861" }
+    }
+  ]
+}
