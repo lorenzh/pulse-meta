@@ -1,0 +1,252 @@
+{
+  "issue": 994,
+  "kind": "quality",
+  "scope": "notify",
+  "date": "2026-12-28",
+  "commits": {
+    "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa",
+    "config": "88996cb46fe723c4f7f395477e049029cd847c81",
+    "contract": "baf6aece0df479986511df8a7c9ef3e7e39ddc49",
+    "kit": "ece6a8990350deed4e6b780adbdc4ee75b09a07b",
+    "api": "8959e0469a7b7a16e2329e968a7c42e176d287c6",
+    "status": "f220fbc27a2d733e583aba63e5949062f29d9861",
+    "probe": "92f55df473d2032f8d7cc0ab8e393d84d108d9ba",
+    "console": "b6c737d49ba7e3fe734c332304cb908d7f820804",
+    "meta": "65b03892e525f495b338965dee780f35a440e0f7"
+  },
+  "pins": {
+    "config": "04108fa0c67d9a79c0f6d1ade4dd78df3ad8a4a7",
+    "contract": "96f33aaa85188c0794dedca89035f9c5500f85ee",
+    "kit": "236df214f9df8658f2992dd6f7c100952c07102b"
+  },
+  "checklist": [
+    {
+      "item": "Lint and typecheck",
+      "status": "checked",
+      "evidence": "In a copy installed with bun install --frozen-lockfile (exit 0, 123 packages). timeout 600 bun run lint: exit 0; Biome 'Checked 138 files in 152ms. No fixes applied. Found 2 infos.' (lint/style/useTemplate at test/channel-fields.test.ts:147:33 and :176:49, style notes; deprecated 'recommended' field in pulse-config biome.json:41), ESLint no output, 'pulse-workflows: ok (1 files, 3 uses)'. timeout 600 bun run typecheck (tsc 7.0.2): exit 0, no output. timeout 600 bun run check: exit 0. pulse-eslint --no-inline-config: the seven eslint-disable directives hide sonarjs/no-clear-text-protocols at src/channels/smtp-send.ts:209 and src/channels/teams.ts:26 (reason comment above each) and five test fixture messages; test/smtp-stub.ts:19 has no reason. Installed @typescript-eslint rules explicit-module-boundary-types, no-explicit-any, no-non-null-assertion, consistent-type-imports over src and test: exit 0, no message."
+    },
+    {
+      "item": "Complexity",
+      "status": "checked",
+      "evidence": "Shared budget sonarjs/cognitive-complexity 15 (pulse-config eslint.config.js). pulse-eslint --no-inline-config with the threshold at 0 (copy only) -f json src test: exit 1 (every function above 0 reported; 824 functions, 430 in src). Highest: 15 main src/index.ts:196 and 15 Notifier.#poll src/notifier.ts:478 (at the budget); 14 fetchManualIncidents src/api.ts:291, detectEvents src/detector.ts:53, #pollChannel src/notifier.ts:705, #runEvent src/subscriber-fanout.ts:479; 13 planAlerts src/alert-poll.ts:41, baseOf src/config.ts:176, parseJson src/ledger.ts:346. Tests: 15 test/support.ts:188. None over 15, no complexity suppression."
+    },
+    {
+      "item": "Duplicated logic",
+      "status": "checked",
+      "evidence": "grep and diff over src/ of notify, api, probe, status, kit, contract, console. Self-rescheduling loop five times in notify (src/notifier.ts:446, src/resend-commands.ts:109, src/index.ts:906, src/index.ts:947, src/subscriber-store.ts:544) and in api, status, probe; kit has no periodic runner (finding 4). Two realSleep, two Sleep types, three Schedule adapters (finding 6). isRecord copied twice although kit's is imported in src/ledger.ts:20 (finding 7). Cause-chain walk identical in src/channels/http-post.ts:18-23 and src/api.ts:92-97, diff exit 0 (finding 8). Listener answer copies kit sendJson (finding 9). Channel file parsed twice with two error shapes (finding 10). Queue limit L6 defined twice (finding 11). Notes: SHA-256 hex helpers at src/channel-sync.ts:61 and src/subscriber-mail.ts:14 plus five inline sites; errorName and isErrno exist but are inlined 6 and 10 times; MAX_DATE_MS also in status src/syndication.ts:58; codeOf/errorCode copies across probe, api, status, console, kit; redirect 'manual' set again on top of the contract client."
+    },
+    {
+      "item": "Dead code",
+      "status": "checked",
+      "evidence": "tsc --noEmit --noUnusedLocals --noUnusedParameters: exit 0, no output. Export scan (Bun script, word match over src and test): exit 0, 'exports unused: 95; test-only: 20'; all 95 are used in their own file (grep -cw above 1), so none is dead. fetchChecks (src/api.ts:251) is used by tests only (finding 12). Reachability from src/index.ts: 'src files: 45; reached: 45; unreached: 0'. Every test helper file is imported. The catch at src/resend-commands.ts:76-81 cannot run with the production postResult (finding 1)."
+    },
+    {
+      "item": "Test quality",
+      "status": "checked",
+      "evidence": "timeout 600 bun run test: exit 0, '811 pass', '0 fail', '1434 expect() calls', 'Ran 811 tests across 68 files'. Coverage threshold lines 0.8; 'All files | 98.77 | 98.30'. Uncovered risky branches: src/resend-commands.ts 76-80 (failed result post, finding 1) and 93-96, src/index.ts 218-220 (finding 13), both realSleep copies src/notifier.ts 117-128 and src/index.ts 473-484 (finding 6); src/detector.ts 139-145 is defensive (api always appends an update when resolving, api src/manual-incidents.ts:328-330), note. No-assert scan: 673 test calls, 18 without assert/expect in their text, all call asserting helpers. Message-ID tests rebuild the implementation's formula (test/subscriptions-fanout.test.ts:274, :586), note. Test output has no error lines."
+    },
+    {
+      "item": "Error handling",
+      "status": "checked",
+      "evidence": "grep -rn -A3 'catch\\b\\|\\.catch(' src and reading every block. A failed resend result post is never logged (finding 1). pollResendCommands documents 'Never rejects' but rejects on a throwing ledger read and its loop has no catch (finding 3). Ignores without a reason comment: src/index.ts:216, src/index.ts:358, src/subscriber-fanout.ts:315 (note). no-floating-promises and no-misused-promises pass; void stops in the lost-lock path src/index.ts:356-359 have no catch (note). Different shapes for one failure: /service/* failures as ApiReadError, ResendServiceError, a warn with reason, or a silent retry; the channel file JSON error with reason in the message at start and in cause at reload (finding 10); eight plain Error throws against the AGENTS.md rule (note)."
+    },
+    {
+      "item": "Consistency",
+      "status": "checked",
+      "evidence": "Against notify AGENTS.md and api, probe, status, console. Export only for a test: finding 12. Swallowed errors: findings 1, 3. Missing cause and unchecked 'as Error' at src/config.ts:358, :364, src/index.ts:182 (finding 10). Plain Error throws (note). Kit helpers copied: findings 4, 6, 7, 9. Notes: entry src/index.ts while the other services use src/main.ts and AGENTS.md:51 names main.ts; AGENTS.md:74 (tests next to the code) contradicts AGENTS.md:113 (tests in test/), the code follows :113; settings and channel parsing share src/config.ts, other services use src/settings.ts; loadSettings vs readSettings; two timer injection shapes (Schedule vs setTimeout/clearTimeout in src/subscriber-store.ts:524); src/index.ts (1115 lines) holds the channel loop, lock heartbeat, resend answer mapping, subscription wiring and two CLI runners (mixed concerns, note). Pins are full SHAs; config files and contract src equal main; kit main has four more modules."
+    },
+    {
+      "item": "Docs against code",
+      "status": "checked",
+      "evidence": "Read README.md, AGENTS.md and every page of docs/. Contradictions: finding 1 (docs/operation.md:160 warn line never written), finding 2 (docs/configuration.md:3 and docs/operation.md:123 say restart; the channel file is re-read and applied also without a token; README.md:7 ties it to the token; docs/channels.md:209 is right), finding 5 (four startup texts in docs/troubleshooting.md:28-30, 37 that are never printed), finding 15 (loopback hosts omit ::1). Checked and correct: every default and error text of docs/configuration.md (Bun script on loadSettings), service limits 5000 ms and 1048576 bytes, report heartbeat 60000 ms, resend post cap 20, 7-day command retention, 10 s takeover marker, subscription limits, components read only for budget-low, every log message of the docs/operation.md table exists with its level; 24 of 60 src log messages are in no doc (note); docs/development.md matches CI and the Lefthook config."
+    }
+  ],
+  "findings": [
+    {
+      "id": "quality-notify-2026-12-28-1",
+      "repos": ["notify", "contract"],
+      "location": "src/index.ts:799",
+      "severity": "P2",
+      "candidate": true,
+      "title": "A failed resend result post is never logged, although docs/operation.md:160 lists the warn 'resend result post failed, the next poll retries'",
+      "command": "Shell script: a fake pulse-api with Bun.serve on 127.0.0.1 port 0 (feeds [], /service/notify/channels 404, report 204, the first claim returns one command for the unknown channel 'ghost', every POST /service/notify/resends/<id>/result answers 500); then bun --no-env-file src/index.ts of the copy with a file channel, PULSE_NOTIFY_API_TOKEN=<test token>, PULSE_NOTIFY_COMMAND_POLL_MS=1000; SIGTERM after 5 s; count requests and log lines. Cause: postResult (src/index.ts:799-811) maps every failed sendService result to 'retry'; src/resend-commands.ts:83 skips 'retry' without a log; the only warn is in the catch at src/resend-commands.ts:76-81, which never runs (coverage: 76-80 uncovered).",
+      "exitCode": 0,
+      "excerpt": "service exit 0\nfake api requests: {\"GET /incidents\":1,\"GET /checks\":1,\"GET /manual-incidents\":1,\"GET /service/notify/channels\":1,\"POST /service/notify/resends/claim\":5,\"PUT /service/notify/report\":1,\"POST /service/notify/resends/:id/result\":5}\nlog lines with 'resend': 1\n{\"level\":\"info\",\"msg\":\"resend command admitted\",\"command\":\"AAAAAAAAAAAAAAAAAAAAAAAA\",\"channel\":\"ghost\",\"state\":\"channel-unavailable\"}\nwarn/error lines: 1\n{\"level\":\"warn\",\"msg\":\"the api has no database channels, using the file channels only\"}",
+      "commits": { "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa", "contract": "96f33aaa85188c0794dedca89035f9c5500f85ee" }
+    },
+    {
+      "id": "quality-notify-2026-12-28-2",
+      "repos": ["notify"],
+      "location": "docs/configuration.md:3",
+      "severity": "P2",
+      "candidate": true,
+      "title": "The docs say the channel file needs a restart (docs/configuration.md:3, docs/operation.md:123), but the service re-reads and applies it every PULSE_NOTIFY_CHANNELS_POLL_MS, also without a token",
+      "command": "Shell script: bun --no-env-file src/index.ts of the copy without a token, one file channel 'one', PULSE_API_URL=http://127.0.0.1:9 (closed port), PULSE_NOTIFY_CHANNELS_POLL_MS=1000; after 3 s rewrite the file with a second channel 'two'; after 3 more s SIGTERM; grep the log. Code: src/index.ts:836-840 ('Without a token it only re-reads the file'), src/index.ts:372 (loop.start() in every mode), src/channel-sync.ts:182-210. README.md:7 ties the reload to the token; only docs/channels.md:209 matches the code.",
+      "exitCode": 0,
+      "excerpt": "service exit 0\n{\"time\":\"2026-12-28T16:47:17.965Z\",\"level\":\"info\",\"msg\":\"pulse-notify started\",\"channels\":[\"one\"],\"apiUrl\":\"http://127.0.0.1:9/\"}\n{\"time\":\"2026-12-28T16:47:17.969Z\",\"level\":\"info\",\"msg\":\"channel file applied\",\"channels\":1}\n{\"time\":\"2026-12-28T16:47:20.972Z\",\"level\":\"info\",\"msg\":\"channel file applied\",\"channels\":2}\n{\"time\":\"2026-12-28T16:47:23.889Z\",\"level\":\"info\",\"msg\":\"shutting down\",\"signal\":\"SIGTERM\"}",
+      "commits": { "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa" }
+    },
+    {
+      "id": "quality-notify-2026-12-28-3",
+      "repos": ["notify"],
+      "location": "src/resend-commands.ts:67",
+      "severity": "P3",
+      "candidate": true,
+      "title": "pollResendCommands is documented as 'Never rejects' but rejects on a failing ledger read; startResendLoop (src/resend-commands.ts:120) has no catch, so the error leaves the JSON log as an unhandled rejection",
+      "command": "Bun script importing pollResendCommands and startResendLoop from the copy, with a fake ledger whose resendCommands() throws new Error('disk I/O error'), claim returning [] and a recording logger: timeout 60 bun resend-reject.ts <copy> poll, then ... loop (real loop, real setTimeout, 100 ms).",
+      "exitCode": 0,
+      "excerpt": "pollResendCommands rejected: disk I/O error\nlog lines: []\n--- loop mode, stderr:\nerror: disk I/O error\n      at resendCommands (/tmp/notify-audit-scripts/resend-reject.ts:16:15)\n      at postResults (/tmp/tmp.jT3OVfSpzS/notify/src/resend-commands.ts:68:6)\n      at pollResendCommands (/tmp/tmp.jT3OVfSpzS/notify/src/resend-commands.ts:39:9)\nafter one poll; log lines: []\nprocess still alive after 100 ms",
+      "commits": { "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa" }
+    },
+    {
+      "id": "quality-notify-2026-12-28-4",
+      "repos": ["notify", "api", "status", "probe", "kit"],
+      "location": "src/resend-commands.ts:109",
+      "severity": "P3",
+      "candidate": true,
+      "title": "Duplication: the self-rescheduling loop with start and stop is written five times in notify (src/notifier.ts:446, src/resend-commands.ts:109, src/index.ts:906, src/index.ts:947, src/subscriber-store.ts:544) and again in api, status and probe; pulse-kit has no periodic runner",
+      "command": "grep -n \"#scheduleNext(ms\\|const nextPoll\\|^function startHeartbeat\" src/notifier.ts src/index.ts; grep -n \"^export function startCleanup\" src/subscriber-store.ts; grep -n \"^export function startResendLoop\" src/resend-commands.ts (notify), and grep -rn \"export function start[A-Z]\\w*\\|export class \\w*Runner\" api/src/*.ts status/src/*.ts probe/src/*.ts | grep -v test over the clones",
+      "exitCode": 0,
+      "excerpt": "src/index.ts:906:  const nextPoll = (ms: number): void => {\nsrc/index.ts:947:function startHeartbeat(\nsrc/notifier.ts:446:  #scheduleNext(ms: number): void {\nsrc/subscriber-store.ts:544:export function startCleanup(deps: CleanupTimerDeps): CleanupTimer {\nsrc/resend-commands.ts:109:export function startResendLoop(\napi/src/config-reload.ts:284:export function startConfigPolling(...)\napi/src/heartbeat.ts:89:export function startHeartbeatEvaluator(...)\napi/src/latency-rollup.ts:60:export function startLatencyRollup(...)\napi/src/retention.ts:94:export function startRetention(...)\napi/src/uptime-rollup.ts:90:export function startUptimeRollup(...)\nstatus/src/api-poll.ts:15:export function startApiPoll(...)\nstatus/src/settings-poll.ts:79:export function startSettingsPoll(...)\nprobe/src/reloader.ts:26:export function startReloader(...)",
+      "commits": {
+        "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa",
+        "api": "8959e0469a7b7a16e2329e968a7c42e176d287c6",
+        "status": "f220fbc27a2d733e583aba63e5949062f29d9861",
+        "probe": "92f55df473d2032f8d7cc0ab8e393d84d108d9ba",
+        "kit": "236df214f9df8658f2992dd6f7c100952c07102b"
+      }
+    },
+    {
+      "id": "quality-notify-2026-12-28-5",
+      "repos": ["notify", "kit"],
+      "location": "docs/troubleshooting.md:29",
+      "severity": "P3",
+      "candidate": true,
+      "title": "docs/troubleshooting.md:28-30 and :37 list four startup error texts that the service never prints; the real texts are 'from <min> to <max>' or '>= 0'",
+      "command": "Shell script: bun --no-env-file src/index.ts of the copy once per bad value (PULSE_NOTIFY_POLL_MS=0, PULSE_NOTIFY_TIMEOUT_MS=0, PULSE_NOTIFY_LOCK_LEASE_SECONDS=29, PULSE_NOTIFY_RETRY_ATTEMPTS=-1, PULSE_NOTIFY_RETRY_DELAY_MS=x) with a valid config and state path; first stderr line and exit code. grep -rn non-negative src node_modules/@lorenzh/pulse-kit/src: exit 1, no match.",
+      "exitCode": 2,
+      "excerpt": "PULSE_NOTIFY_POLL_MS=0 exit=2 pulse-notify: PULSE_NOTIFY_POLL_MS: must be an integer from 1 to 2147483647\nPULSE_NOTIFY_LOCK_LEASE_SECONDS=29 exit=2 pulse-notify: PULSE_NOTIFY_LOCK_LEASE_SECONDS: must be an integer from 30 to 12884901\nTIMEOUT_MS=0\tpulse-notify: PULSE_NOTIFY_TIMEOUT_MS: must be an integer from 1 to 2147483647\nRETRY_ATTEMPTS=-1\tpulse-notify: PULSE_NOTIFY_RETRY_ATTEMPTS: must be an integer >= 0\nRETRY_DELAY_MS=x\tpulse-notify: PULSE_NOTIFY_RETRY_DELAY_MS: must be an integer from 0 to 2147483647",
+      "commits": { "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa", "kit": "236df214f9df8658f2992dd6f7c100952c07102b" }
+    },
+    {
+      "id": "quality-notify-2026-12-28-6",
+      "repos": ["notify", "status"],
+      "location": "src/notifier.ts:117",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Duplication: two realSleep copies (src/notifier.ts:117-129, src/index.ts:473-485), both untested; two Sleep types (src/types.ts:168, src/subscriber-fanout.ts:47); three Schedule adapters (src/timeout.ts:3, src/index.ts:117, src/index.ts:594); status has its own Schedule type and defaultSchedule",
+      "command": "diff <(sed -n 117,129p src/notifier.ts) <(sed -n 473,485p src/index.ts); coverage of bun run test: src/notifier.ts 117-128 and src/index.ts 473-484 uncovered; status: src/subscribe-client.ts:12, src/server.ts:128",
+      "exitCode": 1,
+      "excerpt": "2,3c2,3\n<   new Promise((resolve) => {\n<     if (signal?.aborted) {\n---\n>   new Promise<void>((resolve) => {\n>     if (signal.aborted) {\n7c7,8\n<     const done = (): void => {\n---\n>     const timer = setTimeout(done, ms);\n>     function done(): void {",
+      "commits": { "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa", "status": "f220fbc27a2d733e583aba63e5949062f29d9861" }
+    },
+    {
+      "id": "quality-notify-2026-12-28-7",
+      "repos": ["notify", "kit"],
+      "location": "src/service-report.ts:61",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Duplication: isRecord is copied in src/service-report.ts:61 and src/index.ts:698 with the body of the kit's isRecord, which src/ledger.ts:20 already imports",
+      "command": "grep -rn isRecord src | grep 'import\\|function isRecord'; cat node_modules/@lorenzh/pulse-kit/src/is-record.ts",
+      "exitCode": 0,
+      "excerpt": "src/service-report.ts:61:function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {\nsrc/ledger.ts:20:import { isRecord, writeFileAtomicSync } from \"@lorenzh/pulse-kit\";\nsrc/index.ts:698:function isRecord(value: unknown): value is Record<string, unknown> {\n(kit) export function isRecord(value: unknown): value is Record<string, unknown> {\n  return typeof value === \"object\" && value !== null && !Array.isArray(value);",
+      "commits": { "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa", "kit": "236df214f9df8658f2992dd6f7c100952c07102b" }
+    },
+    {
+      "id": "quality-notify-2026-12-28-8",
+      "repos": ["notify"],
+      "location": "src/channels/http-post.ts:18",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Duplication: the cause-chain walk that copies a string code is identical in src/channels/http-post.ts:18-23 and src/api.ts:92-97; errorFields (src/errors.ts:60-71) walks the chain a third way",
+      "command": "diff <(sed -n 18,23p src/channels/http-post.ts) <(sed -n 92,97p src/api.ts)",
+      "exitCode": 0,
+      "excerpt": "(no output: the six lines are identical)\n  let current: unknown = err;\n  for (let depth = 0; current instanceof Error && depth < 5; depth++) {\n    const code = (current as { code?: unknown }).code;\n    if (typeof code === \"string\") Object.assign(error, { code });\n    current = current.cause;\n  }",
+      "commits": { "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa" }
+    },
+    {
+      "id": "quality-notify-2026-12-28-9",
+      "repos": ["notify", "kit"],
+      "location": "src/subscription-server.ts:52",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Duplication: answer of the subscription listener (src/subscription-server.ts:52-67) copies the kit's sendJson (http.ts:15-28) plus two headers, although sendJson takes extra headers",
+      "command": "diff <(sed -n 52,67p src/subscription-server.ts) <(sed -n 15,28p node_modules/@lorenzh/pulse-kit/src/http.ts)",
+      "exitCode": 1,
+      "excerpt": "1c1\n< function answer(\n---\n> export function sendJson(\n10,12c10\n<     \"content-length\": String(Buffer.byteLength(payload)),\n<     \"cache-control\": \"no-store\",\n<     [WIRE_VERSION_HEADER]: String(WIRE_VERSION),\n---\n>     \"content-length\": Buffer.byteLength(payload),",
+      "commits": { "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa", "kit": "236df214f9df8658f2992dd6f7c100952c07102b" }
+    },
+    {
+      "id": "quality-notify-2026-12-28-10",
+      "repos": ["notify"],
+      "location": "src/config.ts:364",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Duplication and error shape: the channel file is parsed in loadConfigFile (src/config.ts:349-367) and in parseFile (src/index.ts:736-748); bad JSON gives the reason in the message without cause at start and in cause at reload; src/config.ts:358 drops the cause and reads (err as Error) without a check",
+      "command": "grep -n 'is not valid JSON' src/*.ts; sed -n 355,365p src/config.ts",
+      "exitCode": 0,
+      "excerpt": "src/config.ts:364:    throw new ConfigError(`config file ${path} is not valid JSON: ${(err as Error).message}`);\nsrc/index.ts:741:          throw new ConfigError(`config file ${configPath} is not valid JSON`, { cause: err });\nsrc/config.ts:358:    throw new ConfigError(`cannot read config file ${path}: ${(err as Error).message}`);",
+      "commits": { "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa" }
+    },
+    {
+      "id": "quality-notify-2026-12-28-11",
+      "repos": ["notify"],
+      "location": "src/subscription-requests.ts:20",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Duplication: the confirmation queue limit L6 is defined twice, QUEUE_LIMIT (src/subscription-requests.ts:20) and CONFIRMATION_QUEUE_MAX (src/subscriber-fanout.ts:21)",
+      "command": "grep -rn 'QUEUE_LIMIT\\|CONFIRMATION_QUEUE_MAX' src test",
+      "exitCode": 0,
+      "excerpt": "src/subscription-requests.ts:20:export const QUEUE_LIMIT = 100;\nsrc/subscription-requests.ts:71:    if (queue.size() >= QUEUE_LIMIT) return \"queue\";\nsrc/subscriber-fanout.ts:21:export const CONFIRMATION_QUEUE_MAX = 100;\nsrc/subscriber-fanout.ts:115:    if (this.#isStopping || this.size() >= CONFIRMATION_QUEUE_MAX) return false;",
+      "commits": { "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa" }
+    },
+    {
+      "id": "quality-notify-2026-12-28-12",
+      "repos": ["notify"],
+      "location": "src/api.ts:251",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Dead code: fetchChecks (src/api.ts:251) has no production caller and is exported only for five test files, against 'Do not export a function only for a test'",
+      "command": "grep -rnw fetchChecks src test (and the export scan: TESTONLY fetchChecks src/api.ts:251 own-file-mentions=1)",
+      "exitCode": 0,
+      "excerpt": "src/api.ts:251:export async function fetchChecks(opts: ApiOptions): Promise<Check[]> {\ntest/security.remote-review.test.ts:13:import { fetchChecks, getService, sendService } from \"../src/api.ts\";\ntest/api-limits.test.ts:3:import { fetchChecks, fetchIncidents } from \"../src/api.ts\";\ntest/remote-channels.test.ts:19:import { ApiReadError, fetchChecks, getService, SERVICE_MAX_BYTES } from \"../src/api.ts\";",
+      "commits": { "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa" }
+    },
+    {
+      "id": "quality-notify-2026-12-28-13",
+      "repos": ["notify"],
+      "location": "src/resend-commands.ts:91",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Test quality: no test for a failing markResendPosted after an acknowledged post (src/resend-commands.ts:91-98) or a failing ledger flush at shutdown (src/index.ts:218-222)",
+      "command": "timeout 600 bun run test (coverage table)",
+      "exitCode": 0,
+      "excerpt": " src/index.ts                 |   80.77 |   96.56 | 218-220,473-484,519,591,663,852-855,867-869\n src/resend-commands.ts       |  100.00 |   89.77 | 76-80,93-96",
+      "commits": { "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa" }
+    },
+    {
+      "id": "quality-notify-2026-12-28-14",
+      "repos": ["notify"],
+      "location": "src/delivery.ts:42",
+      "severity": "P3",
+      "candidate": false,
+      "title": "retryDelay returns NaN for an initial delay of 0 from attempt 1025 on (0 * 2 ** 1024); needs PULSE_NOTIFY_RETRY_DELAY_MS=0 with PULSE_NOTIFY_RETRY_ATTEMPTS=0",
+      "command": "timeout 30 bun -e importing retryDelay from the copy's src/delivery.ts and printing n:retryDelay(n,0,60000) for 1, 12, 1025, 1026 and n:retryDelay(n,1000,60000) for 1, 1026",
+      "exitCode": 0,
+      "excerpt": "1:0 12:0 1025:NaN 1026:NaN 1:1000 1026:60000",
+      "commits": { "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa" }
+    },
+    {
+      "id": "quality-notify-2026-12-28-15",
+      "repos": ["notify"],
+      "location": "src/channels/loopback.ts:4",
+      "severity": "P3",
+      "candidate": false,
+      "title": "Docs against code: docs/channels/slack.md:24, email.md:34 and webhook.md:15 allow http: or tls none only for 127.0.0.1 and localhost; isLoopbackHost also accepts ::1",
+      "command": "Bun script calling parseConfig of the copy with a Slack channel {urlEnv: 'SLACK_URL'} and four URL values",
+      "exitCode": 0,
+      "excerpt": "http://127.0.0.1:8080/x\taccepted\nhttp://localhost:8080/x\taccepted\nhttp://[::1]:8080/x\taccepted\nhttp://example.invalid/x\tchannel \"s\": urlEnv must hold an https url",
+      "commits": { "notify": "6f4efe1fc776f43e1ead8e0f24b688cc4aa56faa" }
+    }
+  ]
+}
